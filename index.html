@@ -1090,8 +1090,24 @@ function fmtMoney(n) {
 }
 
 function fmtDate(d) {
-  const date = new Date(d);
+  // Parse YYYY-MM-DD as a local date, not UTC, to avoid timezone shift
+  let date;
+  if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+    const [y, m, day] = d.split('-').map(Number);
+    date = new Date(y, m - 1, day);
+  } else {
+    date = new Date(d);
+  }
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+// Parse a YYYY-MM-DD entry date string into a local-timezone Date
+function parseEntryDate(s) {
+  if (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, day] = s.split('-').map(Number);
+    return new Date(y, m - 1, day);
+  }
+  return new Date(s);
 }
 
 function fmtTimer(secs) {
@@ -1189,7 +1205,7 @@ function filterEntriesByPeriod(entries, period) {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return entries.filter(e => {
-    const d = new Date(e.date);
+    const d = parseEntryDate(e.date);
     if (period === 'today') {
       return d >= today;
     } else if (period === 'week') {
@@ -1231,7 +1247,7 @@ function renderEntries() {
   const clientFilter = document.getElementById('filter-client').value;
   const periodFilter = document.getElementById('filter-period').value;
 
-  let entries = [...state.entries].sort((a, b) => new Date(b.date) - new Date(a.date));
+  let entries = [...state.entries].sort((a, b) => parseEntryDate(b.date) - parseEntryDate(a.date));
   if (clientFilter) entries = entries.filter(e => e.clientId === clientFilter);
   entries = filterEntriesByPeriod(entries, periodFilter);
 
@@ -1836,7 +1852,7 @@ function periodLabel(period) {
 document.getElementById('export-btn').onclick = () => {
   if (state.entries.length === 0) { toast('Nothing to export'); return; }
   const rows = [['Date', 'Client', 'Type', 'Activity', 'Case ID', 'Notes', 'Minutes', 'Hours', 'Rate', 'Billable']];
-  state.entries.slice().sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(e => {
+  state.entries.slice().sort((a,b) => parseEntryDate(a.date) - parseEntryDate(b.date)).forEach(e => {
     const c = state.clients.find(cl => cl.id === e.clientId);
     rows.push([
       e.date, c?.name || '', c?.type || '', e.activity || '', e.caseId || '',
@@ -1859,7 +1875,7 @@ document.getElementById('invoice-export-btn').onclick = () => {
   const entries = filterEntriesByPeriod(
     state.entries.filter(e => e.clientId === clientId),
     period
-  ).sort((a, b) => new Date(a.date) - new Date(b.date));
+  ).sort((a, b) => parseEntryDate(a.date) - parseEntryDate(b.date));
 
   if (entries.length === 0) { toast('No entries for that client/period'); return; }
 
