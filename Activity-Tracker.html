@@ -1,0 +1,2281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Casework Ledger</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --ink: #1a1814;
+    --paper: #f7f3ec;
+    --paper-dark: #ede7db;
+    --line: #d4cdbd;
+    --accent: #8b2616;
+    --accent-dim: #6b1c10;
+    --muted: #6b6357;
+    --gold: #b8862f;
+    --green: #4a6840;
+    --shadow: rgba(26, 24, 20, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 28px 22px;
+    border-right: 1px solid var(--ink);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .brand {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+  .brand-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 32px;
+  }
+
+  .nav-section {
+    margin-bottom: 24px;
+  }
+  .nav-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    margin-left: -12px;
+    margin-right: -12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-size: 13px;
+  }
+  .nav-item:hover { background: rgba(247, 243, 236, 0.06); }
+  .nav-item.active {
+    background: rgba(184, 134, 47, 0.12);
+    color: var(--gold);
+  }
+  .nav-item .count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .nav-item.active .count { color: var(--gold); }
+
+  /* MAIN */
+  .main {
+    padding: 32px 44px 80px;
+    max-width: 1400px;
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+  }
+  .page-title {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .page-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* TIMER WIDGET */
+  .timer-card {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 6px;
+    padding: 28px 32px;
+    margin-bottom: 32px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 24px;
+    align-items: center;
+    box-shadow: 0 8px 24px var(--shadow);
+  }
+  .timer-display {
+    font-family: 'Fraunces', serif;
+    font-size: 56px;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-display.running { color: var(--gold); }
+  .timer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .timer-controls {
+    display: flex;
+    gap: 10px;
+  }
+  .btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .btn:hover { background: var(--paper-dark); transform: translateY(-1px); }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .btn-primary:hover { background: var(--accent-dim); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--paper);
+    border: 1px solid rgba(247, 243, 236, 0.2);
+  }
+  .btn-ghost:hover { background: rgba(247, 243, 236, 0.05); }
+
+  /* SESSION FORM */
+  .session-form {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 22px 24px;
+    margin-bottom: 32px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 16px;
+  }
+  .field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: white;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .field textarea { resize: vertical; min-height: 38px; }
+
+  /* STATS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+  .stat-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--gold);
+  }
+  .stat-card.accent::before { background: var(--accent); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .stat-value {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* TABLE */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .section-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .filter-select {
+    padding: 7px 12px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: white;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .ledger {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead {
+    background: var(--paper-dark);
+  }
+  th {
+    text-align: left;
+    padding: 12px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--paper-dark);
+    font-size: 13px;
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(247, 243, 236, 0.5); }
+  .col-date { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); width: 110px; }
+  .col-duration { font-family: 'JetBrains Mono', monospace; font-weight: 500; width: 90px; }
+  .col-actions { width: 60px; text-align: right; }
+
+  .tag {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+  .tag-client {
+    background: rgba(139, 38, 22, 0.1);
+    color: var(--accent);
+  }
+  .tag-activity {
+    background: rgba(184, 134, 47, 0.12);
+    color: var(--gold);
+  }
+
+  .icon-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 4px 6px;
+    border-radius: 3px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { background: var(--paper-dark); color: var(--accent); }
+
+  .empty {
+    padding: 60px 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty .ornament {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    color: var(--line);
+    margin-bottom: 12px;
+  }
+  .empty p {
+    font-size: 13px;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+
+  /* CLIENT MANAGER */
+  .client-manager {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 20px 22px;
+    margin-bottom: 32px;
+  }
+  .client-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--paper-dark);
+  }
+  .client-row:last-child { border-bottom: none; }
+  .client-name { font-weight: 500; font-size: 14px; }
+  .client-rate {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .add-client-form {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--paper-dark);
+  }
+  .add-client-form input, .add-client-form select {
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* REPORT */
+  .report-section { margin-bottom: 36px; }
+  .report-table {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .report-table .totals-row {
+    background: var(--paper-dark);
+    font-weight: 600;
+  }
+  .report-table .totals-row td {
+    border-top: 2px solid var(--ink);
+    border-bottom: none;
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+  }
+
+  /* HIDDEN PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CONFIRM MODAL */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(26, 24, 20, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--paper);
+    border-radius: 6px;
+    padding: 28px;
+    max-width: 420px;
+    width: 90%;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+  }
+  .modal h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .modal p { color: var(--muted); margin-bottom: 20px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-danger { background: var(--accent); color: var(--paper); }
+  .btn-danger:hover { background: var(--accent-dim); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 12px 18px;
+    border-radius: 4px;
+    font-size: 13px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.25s;
+    z-index: 200;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast .accent { color: var(--gold); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+  /* LOADING */
+  .loading {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* AUTOCOMPLETE */
+  .autocomplete-wrap {
+    position: relative;
+  }
+  .autocomplete-list {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 0 8px 20px var(--shadow);
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 50;
+    display: none;
+  }
+  .autocomplete-list.show { display: block; }
+  .autocomplete-item {
+    padding: 10px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--paper-dark);
+    transition: background 0.1s;
+  }
+  .autocomplete-item:last-child { border-bottom: none; }
+  .autocomplete-item:hover, .autocomplete-item.active {
+    background: var(--paper);
+  }
+  .autocomplete-case {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .autocomplete-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .autocomplete-meta .dot {
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    background: var(--muted);
+    border-radius: 50%;
+  }
+  .autocomplete-empty {
+    padding: 14px 12px;
+    color: var(--muted);
+    font-size: 12px;
+    font-style: italic;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">Casework<br/>Ledger</div>
+    <div class="brand-sub">Forensic Time Records</div>
+
+    <div class="nav-section">
+      <div class="nav-label">Workspace</div>
+      <div class="nav-item active" data-page="log">
+        <span>Log</span>
+        <span class="count" id="nav-count-log">—</span>
+      </div>
+      <div class="nav-item" data-page="report">
+        <span>Reports</span>
+        <span class="count">›</span>
+      </div>
+      <div class="nav-item" data-page="clients">
+        <span>Clients</span>
+        <span class="count" id="nav-count-clients">—</span>
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Today</div>
+      <div style="padding: 8px 0; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); line-height: 1.7;" id="sidebar-today">
+        loading…
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Data</div>
+      <div class="nav-item" id="export-btn">
+        <span>Export CSV</span>
+        <span class="count">↓</span>
+      </div>
+      <div class="nav-item" id="import-btn">
+        <span>Import CSV</span>
+        <span class="count">↑</span>
+      </div>
+      <input type="file" id="import-file" accept=".csv,text/csv" style="display: none;"/>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- LOG PAGE -->
+    <div class="page active" id="page-log">
+      <div class="page-header">
+        <div>
+          <div class="page-sub" id="today-date">—</div>
+          <div class="page-title" style="margin-top: 4px;">Active Session</div>
+        </div>
+        <div class="page-sub">Track. Tag. Move on.</div>
+      </div>
+
+      <!-- TIMER -->
+      <div class="timer-card">
+        <div>
+          <div class="timer-display" id="timer-display">00:00:00</div>
+          <div class="timer-meta" id="timer-meta">Timer idle</div>
+        </div>
+        <div class="timer-controls">
+          <button class="btn btn-primary" id="timer-toggle">Start</button>
+          <button class="btn btn-ghost" id="timer-save" style="display:none;">Save</button>
+          <button class="btn btn-ghost" id="timer-discard" style="display:none;">Discard</button>
+        </div>
+      </div>
+
+      <!-- ENTRY FORM -->
+      <div class="session-form">
+        <div class="form-grid">
+          <div class="field">
+            <label>Client / Matter</label>
+            <select id="entry-client"><option value="">— Select client —</option></select>
+          </div>
+          <div class="field">
+            <label>Activity</label>
+            <select id="entry-activity">
+              <option value="">— Select activity —</option>
+              <option>Records review</option>
+              <option>Clinical interview</option>
+              <option>Collateral interview</option>
+              <option>Collateral call</option>
+              <option>Testing administration</option>
+              <option>Scoring</option>
+              <option>Report writing</option>
+              <option>Report revision</option>
+              <option>Court testimony</option>
+              <option>Testimony prep</option>
+              <option>Consultation</option>
+              <option>Travel</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Case ID / Reference</label>
+            <div class="autocomplete-wrap">
+              <input type="text" id="entry-case" placeholder="e.g. 27-CR-25-1234" autocomplete="off"/>
+              <div class="autocomplete-list" id="entry-case-suggestions"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="entry-date"/>
+          </div>
+          <div class="field">
+            <label>Start</label>
+            <input type="time" id="entry-start"/>
+          </div>
+          <div class="field">
+            <label>End</label>
+            <input type="time" id="entry-end"/>
+          </div>
+          <div class="field">
+            <label>Or Duration (min)</label>
+            <input type="number" id="entry-duration" placeholder="e.g. 45" min="1"/>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 14px;">
+          <label>Notes</label>
+          <textarea id="entry-notes" placeholder="optional — what you actually did, follow-ups, billable detail"></textarea>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end;">
+          <button class="btn" id="entry-clear">Clear</button>
+          <button class="btn btn-primary" id="entry-save">Save Entry</button>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="stats-grid" id="stats-grid">
+        <div class="loading" style="grid-column: 1 / -1;">Loading stats…</div>
+      </div>
+
+      <!-- LEDGER -->
+      <div class="section-header">
+        <div class="section-title">Recent Entries</div>
+        <div class="section-actions">
+          <select class="filter-select" id="filter-client">
+            <option value="">All clients</option>
+          </select>
+          <select class="filter-select" id="filter-period">
+            <option value="all">All time</option>
+            <option value="today">Today</option>
+            <option value="week">This week</option>
+            <option value="month" selected>This month</option>
+            <option value="lastmonth">Last month</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="ledger">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-date">Date</th>
+              <th>Client</th>
+              <th>Activity</th>
+              <th>Case</th>
+              <th>Notes</th>
+              <th class="col-duration">Duration</th>
+              <th class="col-actions"></th>
+            </tr>
+          </thead>
+          <tbody id="entries-body">
+            <tr><td colspan="7" class="loading">Loading entries…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPORTS PAGE -->
+    <div class="page" id="page-report">
+      <div class="page-header">
+        <div>
+          <div class="page-sub">Billing summary</div>
+          <div class="page-title" style="margin-top: 4px;">Reports</div>
+        </div>
+        <select class="filter-select" id="report-period">
+          <option value="month" selected>This month</option>
+          <option value="lastmonth">Last month</option>
+          <option value="quarter">This quarter</option>
+          <option value="year">This year</option>
+          <option value="all">All time</option>
+        </select>
+      </div>
+
+      <!-- INVOICE EXPORT -->
+      <div class="session-form" style="background: var(--paper-dark); border-color: var(--gold);">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold);">Invoice Export</div>
+          <div style="flex: 1; height: 1px; background: var(--line);"></div>
+        </div>
+        <div class="form-grid" style="grid-template-columns: 2fr 1fr auto; gap: 14px; margin-bottom: 0; align-items: end;">
+          <div class="field">
+            <label>Client</label>
+            <select id="invoice-client"><option value="">— Select client —</option></select>
+          </div>
+          <div class="field">
+            <label>Period</label>
+            <select id="invoice-period">
+              <option value="month" selected>This month</option>
+              <option value="lastmonth">Last month</option>
+              <option value="quarter">This quarter</option>
+              <option value="year">This year</option>
+              <option value="all">All time</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="invoice-export-btn">Export Invoice CSV</button>
+        </div>
+        <div style="font-size: 11px; color: var(--muted); margin-top: 10px; font-style: italic;">Line-item detail for one client: date, activity, case ID, notes, hours, billable. Invoice-ready.</div>
+      </div>
+
+      <div class="report-section">
+        <div class="section-header">
+          <div class="section-title">By Client</div>
+          <button class="btn" id="export-clients-btn" style="font-size: 11px; padding: 7px 14px;">Export ↓</button>
+        </div>
+        <div class="report-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th class="col-duration">Hours</th>
+                <th class="col-duration">Rate</th>
+                <th class="col-duration">Billable</th>
+              </tr>
+            </thead>
+            <tbody id="report-clients"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="report-section">
+        <div class="section-header">
+          <div class="section-title">By Activity Type</div>
+          <button class="btn" id="export-activities-btn" style="font-size: 11px; padding: 7px 14px;">Export ↓</button>
+        </div>
+        <div class="report-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Activity</th>
+                <th class="col-duration">Hours</th>
+                <th class="col-duration">% of total</th>
+              </tr>
+            </thead>
+            <tbody id="report-activities"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="report-section">
+        <div class="section-header">
+          <div class="section-title">By Case</div>
+          <button class="btn" id="export-cases-btn" style="font-size: 11px; padding: 7px 14px;">Export ↓</button>
+        </div>
+        <div class="report-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Case</th>
+                <th>Client</th>
+                <th class="col-duration">Hours</th>
+                <th class="col-duration">Billable</th>
+              </tr>
+            </thead>
+            <tbody id="report-cases"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLIENTS PAGE -->
+    <div class="page" id="page-clients">
+      <div class="page-header">
+        <div>
+          <div class="page-sub">Contracts &amp; referral sources</div>
+          <div class="page-title" style="margin-top: 4px;">Clients</div>
+        </div>
+      </div>
+
+      <div class="client-manager">
+        <div id="client-list">
+          <div class="loading">Loading clients…</div>
+        </div>
+
+        <div class="add-client-form">
+          <input type="text" id="new-client-name" placeholder="Client / contract name"/>
+          <select id="new-client-type">
+            <option value="contract">Contract</option>
+            <option value="court">Court-appointed (Rule 20)</option>
+            <option value="private">Private referral</option>
+            <option value="other">Other</option>
+          </select>
+          <input type="number" id="new-client-rate" placeholder="Hourly rate ($)" min="0" step="1"/>
+          <button class="btn btn-primary" id="add-client-btn">Add</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Confirm</h3>
+    <p id="modal-body">Are you sure?</p>
+    <div class="modal-actions">
+      <button class="btn" id="modal-cancel">Cancel</button>
+      <button class="btn btn-danger" id="modal-confirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal" style="max-width: 560px;">
+    <h3 style="font-family: 'Fraunces', serif; font-size: 22px; margin-bottom: 4px;">Edit Entry</h3>
+    <p style="color: var(--muted); margin-bottom: 18px; font-size: 12px;">Adjust any field and save.</p>
+
+    <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px;">
+      <div class="field">
+        <label>Client / Matter</label>
+        <select id="edit-client"></select>
+      </div>
+      <div class="field">
+        <label>Activity</label>
+        <select id="edit-activity">
+          <option value="">— Select activity —</option>
+          <option>Records review</option>
+          <option>Clinical interview</option>
+          <option>Collateral interview</option>
+          <option>Collateral call</option>
+          <option>Testing administration</option>
+          <option>Scoring</option>
+          <option>Report writing</option>
+          <option>Report revision</option>
+          <option>Court testimony</option>
+          <option>Testimony prep</option>
+          <option>Consultation</option>
+          <option>Travel</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 12px;">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="edit-date"/>
+      </div>
+      <div class="field">
+        <label>Case ID</label>
+        <input type="text" id="edit-case"/>
+      </div>
+      <div class="field">
+        <label>Duration (min)</label>
+        <input type="number" id="edit-duration" min="1"/>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom: 18px;">
+      <label>Notes</label>
+      <textarea id="edit-notes"></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="edit-cancel">Cancel</button>
+      <button class="btn btn-primary" id="edit-save">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal" style="max-width: 580px;">
+    <h3 style="font-family: 'Fraunces', serif; font-size: 22px; margin-bottom: 4px;">Import Preview</h3>
+    <p style="color: var(--muted); margin-bottom: 18px; font-size: 12px;">Review before committing. New entries merge with your existing data.</p>
+
+    <div id="import-summary" style="background: var(--paper-dark); border-radius: 6px; padding: 16px 18px; margin-bottom: 16px;">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; line-height: 2; color: var(--ink);" id="import-stats"></div>
+    </div>
+
+    <div id="import-errors" style="display: none; background: rgba(139, 38, 22, 0.08); border-left: 3px solid var(--accent); border-radius: 4px; padding: 12px 14px; margin-bottom: 16px; font-size: 12px; color: var(--accent); max-height: 120px; overflow-y: auto;"></div>
+
+    <div id="import-new-clients" style="display: none; margin-bottom: 16px; font-size: 12px;">
+      <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px;">New clients will be created:</div>
+      <div id="import-new-clients-list" style="color: var(--ink); line-height: 1.7;"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn" id="import-cancel">Cancel</button>
+      <button class="btn btn-primary" id="import-confirm">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="accent">●</span> <span id="toast-msg">Saved</span></div>
+
+<script>
+// ============================
+// STATE
+// ============================
+let state = {
+  entries: [],
+  clients: [],
+  timer: { running: false, startedAt: null, elapsed: 0 }
+};
+
+let timerInterval = null;
+let pendingTimerSession = null;
+let modalCallback = null;
+
+// ============================
+// STORAGE
+// ============================
+async function loadClients() {
+  try {
+    const r = await window.storage.get('clients');
+    state.clients = r ? JSON.parse(r.value) : [];
+  } catch {
+    state.clients = [];
+  }
+  if (state.clients.length === 0) {
+    // seed with Dr. Smith's known clients
+    state.clients = [
+      { id: id(), name: 'Ramsey County (juvenile)', type: 'contract', rate: 0 },
+      { id: id(), name: 'Mdewakanton Sioux (tribal)', type: 'contract', rate: 0 },
+      { id: id(), name: 'Rule 20 — Hennepin', type: 'court', rate: 0 },
+      { id: id(), name: 'Rule 20 — Ramsey', type: 'court', rate: 0 }
+    ];
+    await saveClients();
+  }
+}
+
+async function saveClients() {
+  try { await window.storage.set('clients', JSON.stringify(state.clients)); } catch(e) { console.error(e); }
+}
+
+async function loadEntries() {
+  try {
+    const r = await window.storage.get('entries');
+    state.entries = r ? JSON.parse(r.value) : [];
+  } catch {
+    state.entries = [];
+  }
+}
+
+async function saveEntries() {
+  try { await window.storage.set('entries', JSON.stringify(state.entries)); } catch(e) { console.error(e); }
+}
+
+async function loadTimer() {
+  try {
+    const r = await window.storage.get('active_timer');
+    if (r) {
+      const t = JSON.parse(r.value);
+      if (t.running && t.startedAt) {
+        state.timer = t;
+        pendingTimerSession = t.session || null;
+      }
+    }
+  } catch {}
+}
+
+async function saveTimer() {
+  try {
+    await window.storage.set('active_timer', JSON.stringify({
+      ...state.timer,
+      session: pendingTimerSession
+    }));
+  } catch(e) { console.error(e); }
+}
+
+async function clearTimer() {
+  try { await window.storage.delete('active_timer'); } catch {}
+}
+
+// ============================
+// UTILS
+// ============================
+function id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function fmtDuration(mins) {
+  const h = Math.floor(mins / 60);
+  const m = Math.round(mins % 60);
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+function fmtHours(mins) {
+  return (mins / 60).toFixed(2);
+}
+
+function fmtMoney(n) {
+  return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+function fmtDate(d) {
+  const date = new Date(d);
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function fmtTimer(secs) {
+  const h = Math.floor(secs / 3600).toString().padStart(2, '0');
+  const m = Math.floor((secs % 3600) / 60).toString().padStart(2, '0');
+  const s = Math.floor(secs % 60).toString().padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function confirmModal(title, body, cb) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').textContent = body;
+  modalCallback = cb;
+  document.getElementById('modal').classList.add('show');
+}
+
+document.getElementById('modal-cancel').onclick = () => {
+  document.getElementById('modal').classList.remove('show');
+  modalCallback = null;
+};
+document.getElementById('modal-confirm').onclick = () => {
+  document.getElementById('modal').classList.remove('show');
+  if (modalCallback) modalCallback();
+  modalCallback = null;
+};
+
+// ============================
+// EDIT MODAL
+// ============================
+let editingEntryId = null;
+
+function openEditModal(entryId) {
+  const e = state.entries.find(en => en.id === entryId);
+  if (!e) return;
+  editingEntryId = entryId;
+
+  // populate client dropdown
+  const opts = state.clients.map(c => `<option value="${c.id}">${escape(c.name)}</option>`).join('');
+  document.getElementById('edit-client').innerHTML = '<option value="">— Select client —</option>' + opts;
+
+  // fill fields
+  document.getElementById('edit-client').value = e.clientId || '';
+  document.getElementById('edit-activity').value = e.activity || '';
+  document.getElementById('edit-date').value = e.date || '';
+  document.getElementById('edit-case').value = e.caseId || '';
+  document.getElementById('edit-duration').value = e.minutes || '';
+  document.getElementById('edit-notes').value = e.notes || '';
+
+  document.getElementById('edit-modal').classList.add('show');
+}
+
+document.getElementById('edit-cancel').onclick = () => {
+  document.getElementById('edit-modal').classList.remove('show');
+  editingEntryId = null;
+};
+
+document.getElementById('edit-save').onclick = async () => {
+  if (!editingEntryId) return;
+  const entry = state.entries.find(en => en.id === editingEntryId);
+  if (!entry) return;
+
+  const clientId = document.getElementById('edit-client').value;
+  if (!clientId) { toast('Pick a client'); return; }
+
+  const minutes = parseInt(document.getElementById('edit-duration').value);
+  if (!minutes || minutes < 1) { toast('Duration must be at least 1 minute'); return; }
+
+  entry.clientId = clientId;
+  entry.activity = document.getElementById('edit-activity').value;
+  entry.date = document.getElementById('edit-date').value || entry.date;
+  entry.caseId = document.getElementById('edit-case').value;
+  entry.minutes = minutes;
+  entry.notes = document.getElementById('edit-notes').value;
+  entry.updatedAt = Date.now();
+
+  await saveEntries();
+  document.getElementById('edit-modal').classList.remove('show');
+  editingEntryId = null;
+  renderAll();
+  toast('Entry updated');
+};
+
+// ============================
+// FILTER LOGIC
+// ============================
+function filterEntriesByPeriod(entries, period) {
+  if (period === 'all') return entries;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return entries.filter(e => {
+    const d = new Date(e.date);
+    if (period === 'today') {
+      return d >= today;
+    } else if (period === 'week') {
+      const weekStart = new Date(today);
+      weekStart.setDate(today.getDate() - today.getDay());
+      return d >= weekStart;
+    } else if (period === 'month') {
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    } else if (period === 'lastmonth') {
+      const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      return d.getMonth() === lastMonth.getMonth() && d.getFullYear() === lastMonth.getFullYear();
+    } else if (period === 'quarter') {
+      const q = Math.floor(now.getMonth() / 3);
+      const startMonth = q * 3;
+      return d.getFullYear() === now.getFullYear() && d.getMonth() >= startMonth && d.getMonth() < startMonth + 3;
+    } else if (period === 'year') {
+      return d.getFullYear() === now.getFullYear();
+    }
+    return true;
+  });
+}
+
+// ============================
+// RENDERING
+// ============================
+function renderClientSelects() {
+  const opts = state.clients.map(c => `<option value="${c.id}">${escape(c.name)}</option>`).join('');
+  document.getElementById('entry-client').innerHTML = '<option value="">— Select client —</option>' + opts;
+  document.getElementById('filter-client').innerHTML = '<option value="">All clients</option>' + opts;
+  document.getElementById('invoice-client').innerHTML = '<option value="">— Select client —</option>' + opts;
+}
+
+function escape(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+function renderEntries() {
+  const tbody = document.getElementById('entries-body');
+  const clientFilter = document.getElementById('filter-client').value;
+  const periodFilter = document.getElementById('filter-period').value;
+
+  let entries = [...state.entries].sort((a, b) => new Date(b.date) - new Date(a.date));
+  if (clientFilter) entries = entries.filter(e => e.clientId === clientFilter);
+  entries = filterEntriesByPeriod(entries, periodFilter);
+
+  if (entries.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="ornament">⁂</div><p>No entries here yet. Start the timer above or fill out the form to log a session.</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = entries.slice(0, 50).map(e => {
+    const client = state.clients.find(c => c.id === e.clientId);
+    return `<tr>
+      <td class="col-date">${fmtDate(e.date)}</td>
+      <td>${client ? `<span class="tag tag-client">${escape(client.name)}</span>` : '<span style="color:var(--muted);">—</span>'}</td>
+      <td>${e.activity ? `<span class="tag tag-activity">${escape(e.activity)}</span>` : ''}</td>
+      <td style="font-family: 'JetBrains Mono', monospace; font-size: 12px;">${escape(e.caseId || '')}</td>
+      <td style="color: var(--muted); font-size: 12px;">${escape((e.notes || '').slice(0, 80))}${(e.notes||'').length > 80 ? '…' : ''}</td>
+      <td class="col-duration">${fmtDuration(e.minutes)}</td>
+      <td class="col-actions">
+        <button class="icon-btn" data-edit="${e.id}" title="Edit">✎</button>
+        <button class="icon-btn" data-del="${e.id}" title="Delete">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = () => {
+      const eid = btn.dataset.del;
+      confirmModal('Delete entry?', 'This entry will be permanently removed from your ledger.', async () => {
+        state.entries = state.entries.filter(e => e.id !== eid);
+        await saveEntries();
+        renderAll();
+        toast('Entry deleted');
+      });
+    };
+  });
+
+  tbody.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.onclick = () => openEditModal(btn.dataset.edit);
+  });
+}
+
+function renderStats() {
+  const grid = document.getElementById('stats-grid');
+  const now = new Date();
+  const monthEntries = filterEntriesByPeriod(state.entries, 'month');
+  const weekEntries = filterEntriesByPeriod(state.entries, 'week');
+  const todayEntries = filterEntriesByPeriod(state.entries, 'today');
+
+  const monthMins = monthEntries.reduce((s, e) => s + e.minutes, 0);
+  const weekMins = weekEntries.reduce((s, e) => s + e.minutes, 0);
+  const todayMins = todayEntries.reduce((s, e) => s + e.minutes, 0);
+
+  // billable this month
+  const monthBillable = monthEntries.reduce((sum, e) => {
+    const c = state.clients.find(cl => cl.id === e.clientId);
+    return sum + ((c?.rate || 0) * (e.minutes / 60));
+  }, 0);
+
+  const monthName = now.toLocaleDateString('en-US', { month: 'long' });
+
+  grid.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Today</div>
+      <div class="stat-value">${fmtHours(todayMins)}<span style="font-size:16px;color:var(--muted);">h</span></div>
+      <div class="stat-sub">${todayEntries.length} ${todayEntries.length === 1 ? 'entry' : 'entries'}</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">This week</div>
+      <div class="stat-value">${fmtHours(weekMins)}<span style="font-size:16px;color:var(--muted);">h</span></div>
+      <div class="stat-sub">${weekEntries.length} ${weekEntries.length === 1 ? 'entry' : 'entries'}</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="stat-label">${monthName}</div>
+      <div class="stat-value">${fmtHours(monthMins)}<span style="font-size:16px;color:var(--muted);">h</span></div>
+      <div class="stat-sub">${monthEntries.length} ${monthEntries.length === 1 ? 'entry' : 'entries'}</div>
+    </div>
+    <div class="stat-card accent">
+      <div class="stat-label">Billable, ${monthName}</div>
+      <div class="stat-value">${fmtMoney(monthBillable)}</div>
+      <div class="stat-sub">at configured rates</div>
+    </div>
+  `;
+}
+
+function renderSidebar() {
+  const today = new Date();
+  document.getElementById('today-date').textContent = today.toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+  });
+
+  const todayEntries = filterEntriesByPeriod(state.entries, 'today');
+  const todayMins = todayEntries.reduce((s, e) => s + e.minutes, 0);
+  const weekMins = filterEntriesByPeriod(state.entries, 'week').reduce((s, e) => s + e.minutes, 0);
+
+  document.getElementById('sidebar-today').innerHTML = `
+    Today &nbsp;&nbsp;<span style="color:var(--gold);">${fmtHours(todayMins)}h</span><br/>
+    Week &nbsp;&nbsp;&nbsp;<span style="color:var(--gold);">${fmtHours(weekMins)}h</span><br/>
+    Total &nbsp;&nbsp;<span style="color:var(--gold);">${state.entries.length} entries</span>
+  `;
+
+  document.getElementById('nav-count-log').textContent = state.entries.length;
+  document.getElementById('nav-count-clients').textContent = state.clients.length;
+}
+
+function renderClients() {
+  const list = document.getElementById('client-list');
+  if (state.clients.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="ornament">⁂</div><p>No clients yet. Add one below.</p></div>';
+    return;
+  }
+  list.innerHTML = state.clients.map(c => `
+    <div class="client-row">
+      <div class="client-name">${escape(c.name)} <span style="color:var(--muted); font-size:11px; font-family:'JetBrains Mono',monospace; margin-left:8px;">${c.type}</span></div>
+      <div class="client-rate">${c.rate > 0 ? '$' + c.rate + '/hr' : 'no rate'}</div>
+      <button class="icon-btn" data-editc="${c.id}">edit</button>
+      <button class="icon-btn" data-delc="${c.id}">✕</button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('[data-delc]').forEach(btn => {
+    btn.onclick = () => {
+      const cid = btn.dataset.delc;
+      const inUse = state.entries.some(e => e.clientId === cid);
+      const msg = inUse
+        ? 'This client has entries logged against it. Deleting will leave those entries with no client. Continue?'
+        : 'Remove this client?';
+      confirmModal('Delete client?', msg, async () => {
+        state.clients = state.clients.filter(c => c.id !== cid);
+        await saveClients();
+        renderAll();
+        toast('Client removed');
+      });
+    };
+  });
+
+  list.querySelectorAll('[data-editc]').forEach(btn => {
+    btn.onclick = () => {
+      const c = state.clients.find(cl => cl.id === btn.dataset.editc);
+      if (!c) return;
+      const newName = prompt('Client name:', c.name);
+      if (newName === null) return;
+      const newRate = prompt('Hourly rate (number, 0 for none):', c.rate);
+      if (newRate === null) return;
+      c.name = newName.trim() || c.name;
+      c.rate = parseFloat(newRate) || 0;
+      saveClients().then(() => { renderAll(); toast('Client updated'); });
+    };
+  });
+}
+
+function renderReports() {
+  const period = document.getElementById('report-period').value;
+  const entries = filterEntriesByPeriod(state.entries, period);
+  const totalMins = entries.reduce((s, e) => s + e.minutes, 0);
+
+  // By client
+  const byClient = {};
+  entries.forEach(e => {
+    if (!byClient[e.clientId]) byClient[e.clientId] = 0;
+    byClient[e.clientId] += e.minutes;
+  });
+  let clientHtml = Object.entries(byClient)
+    .sort(([,a],[,b]) => b - a)
+    .map(([cid, mins]) => {
+      const c = state.clients.find(cl => cl.id === cid);
+      const rate = c?.rate || 0;
+      const billable = rate * (mins / 60);
+      return `<tr>
+        <td>${c ? escape(c.name) : '<em style="color:var(--muted);">unassigned</em>'}</td>
+        <td class="col-duration">${fmtHours(mins)}</td>
+        <td class="col-duration">${rate > 0 ? '$' + rate : '—'}</td>
+        <td class="col-duration">${rate > 0 ? fmtMoney(billable) : '—'}</td>
+      </tr>`;
+    }).join('');
+
+  const totalBillable = Object.entries(byClient).reduce((sum, [cid, mins]) => {
+    const c = state.clients.find(cl => cl.id === cid);
+    return sum + ((c?.rate || 0) * (mins / 60));
+  }, 0);
+
+  if (entries.length === 0) {
+    document.getElementById('report-clients').innerHTML = '<tr><td colspan="4" class="empty"><p>No entries in this period.</p></td></tr>';
+  } else {
+    clientHtml += `<tr class="totals-row">
+      <td>Total</td>
+      <td class="col-duration">${fmtHours(totalMins)}</td>
+      <td class="col-duration"></td>
+      <td class="col-duration">${fmtMoney(totalBillable)}</td>
+    </tr>`;
+    document.getElementById('report-clients').innerHTML = clientHtml;
+  }
+
+  // By activity
+  const byAct = {};
+  entries.forEach(e => {
+    const k = e.activity || '(unspecified)';
+    if (!byAct[k]) byAct[k] = 0;
+    byAct[k] += e.minutes;
+  });
+  const actHtml = Object.entries(byAct)
+    .sort(([,a],[,b]) => b - a)
+    .map(([act, mins]) => `<tr>
+      <td>${escape(act)}</td>
+      <td class="col-duration">${fmtHours(mins)}</td>
+      <td class="col-duration">${totalMins > 0 ? ((mins/totalMins) * 100).toFixed(1) + '%' : '—'}</td>
+    </tr>`).join('');
+  document.getElementById('report-activities').innerHTML = actHtml || '<tr><td colspan="3" class="empty"><p>No data.</p></td></tr>';
+
+  // By case
+  const byCase = {};
+  entries.forEach(e => {
+    if (!e.caseId) return;
+    const k = e.caseId + '|' + e.clientId;
+    if (!byCase[k]) byCase[k] = { caseId: e.caseId, clientId: e.clientId, mins: 0 };
+    byCase[k].mins += e.minutes;
+  });
+  const caseHtml = Object.values(byCase)
+    .sort((a,b) => b.mins - a.mins)
+    .map(c => {
+      const client = state.clients.find(cl => cl.id === c.clientId);
+      const rate = client?.rate || 0;
+      return `<tr>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${escape(c.caseId)}</td>
+        <td>${client ? escape(client.name) : '—'}</td>
+        <td class="col-duration">${fmtHours(c.mins)}</td>
+        <td class="col-duration">${rate > 0 ? fmtMoney(rate * c.mins / 60) : '—'}</td>
+      </tr>`;
+    }).join('');
+  document.getElementById('report-cases').innerHTML = caseHtml || '<tr><td colspan="4" class="empty"><p>No case IDs logged in this period.</p></td></tr>';
+}
+
+function renderAll() {
+  renderClientSelects();
+  renderEntries();
+  renderStats();
+  renderSidebar();
+  renderClients();
+  renderReports();
+}
+
+// ============================
+// TIMER
+// ============================
+function updateTimerDisplay() {
+  const elapsed = state.timer.running
+    ? state.timer.elapsed + (Date.now() - state.timer.startedAt) / 1000
+    : state.timer.elapsed;
+  document.getElementById('timer-display').textContent = fmtTimer(elapsed);
+}
+
+function startTimer() {
+  // capture current form values as pending session
+  pendingTimerSession = {
+    clientId: document.getElementById('entry-client').value,
+    activity: document.getElementById('entry-activity').value,
+    caseId: document.getElementById('entry-case').value,
+    notes: document.getElementById('entry-notes').value,
+    date: document.getElementById('entry-date').value || new Date().toISOString().slice(0, 10)
+  };
+  state.timer.running = true;
+  state.timer.startedAt = Date.now();
+  state.timer.elapsed = 0;
+  saveTimer();
+
+  document.getElementById('timer-toggle').textContent = 'Pause';
+  document.getElementById('timer-save').style.display = 'inline-block';
+  document.getElementById('timer-discard').style.display = 'inline-block';
+  document.getElementById('timer-display').classList.add('running');
+  document.getElementById('timer-meta').textContent = 'Timer running';
+
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(updateTimerDisplay, 1000);
+}
+
+function pauseTimer() {
+  state.timer.elapsed += (Date.now() - state.timer.startedAt) / 1000;
+  state.timer.running = false;
+  state.timer.startedAt = null;
+  saveTimer();
+  document.getElementById('timer-toggle').textContent = 'Resume';
+  document.getElementById('timer-display').classList.remove('running');
+  document.getElementById('timer-meta').textContent = 'Paused — Save or Discard';
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+function resumeTimer() {
+  state.timer.running = true;
+  state.timer.startedAt = Date.now();
+  saveTimer();
+  document.getElementById('timer-toggle').textContent = 'Pause';
+  document.getElementById('timer-display').classList.add('running');
+  document.getElementById('timer-meta').textContent = 'Timer running';
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(updateTimerDisplay, 1000);
+}
+
+async function saveTimerEntry() {
+  let totalSecs = state.timer.elapsed;
+  if (state.timer.running) totalSecs += (Date.now() - state.timer.startedAt) / 1000;
+  const minutes = Math.max(1, Math.round(totalSecs / 60));
+
+  // pull latest form values, but fall back to pending session
+  const entry = {
+    id: id(),
+    date: document.getElementById('entry-date').value || pendingTimerSession?.date || new Date().toISOString().slice(0, 10),
+    clientId: document.getElementById('entry-client').value || pendingTimerSession?.clientId || '',
+    activity: document.getElementById('entry-activity').value || pendingTimerSession?.activity || '',
+    caseId: document.getElementById('entry-case').value || pendingTimerSession?.caseId || '',
+    notes: document.getElementById('entry-notes').value || pendingTimerSession?.notes || '',
+    minutes,
+    createdAt: Date.now()
+  };
+
+  if (!entry.clientId) {
+    toast('Pick a client first');
+    return;
+  }
+
+  state.entries.push(entry);
+  await saveEntries();
+  await resetTimer();
+  clearForm();
+  renderAll();
+  toast(`Saved ${fmtDuration(minutes)}`);
+}
+
+async function resetTimer() {
+  state.timer = { running: false, startedAt: null, elapsed: 0 };
+  pendingTimerSession = null;
+  await clearTimer();
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  document.getElementById('timer-toggle').textContent = 'Start';
+  document.getElementById('timer-save').style.display = 'none';
+  document.getElementById('timer-discard').style.display = 'none';
+  document.getElementById('timer-display').classList.remove('running');
+  document.getElementById('timer-display').textContent = '00:00:00';
+  document.getElementById('timer-meta').textContent = 'Timer idle';
+}
+
+function clearForm() {
+  document.getElementById('entry-client').value = '';
+  document.getElementById('entry-activity').value = '';
+  document.getElementById('entry-case').value = '';
+  document.getElementById('entry-notes').value = '';
+  document.getElementById('entry-start').value = '';
+  document.getElementById('entry-end').value = '';
+  document.getElementById('entry-duration').value = '';
+  document.getElementById('entry-date').value = new Date().toISOString().slice(0, 10);
+}
+
+// ============================
+// EVENT HANDLERS
+// ============================
+document.getElementById('timer-toggle').onclick = () => {
+  if (!state.timer.running && state.timer.elapsed === 0) {
+    startTimer();
+  } else if (state.timer.running) {
+    pauseTimer();
+  } else {
+    resumeTimer();
+  }
+};
+document.getElementById('timer-save').onclick = saveTimerEntry;
+document.getElementById('timer-discard').onclick = () => {
+  confirmModal('Discard timer?', 'The current timer session will be discarded without saving.', async () => {
+    await resetTimer();
+    toast('Timer discarded');
+  });
+};
+
+document.getElementById('entry-save').onclick = async () => {
+  const clientId = document.getElementById('entry-client').value;
+  if (!clientId) { toast('Pick a client first'); return; }
+
+  let minutes = parseInt(document.getElementById('entry-duration').value) || 0;
+  const start = document.getElementById('entry-start').value;
+  const end = document.getElementById('entry-end').value;
+
+  if (!minutes && start && end) {
+    const [sh, sm] = start.split(':').map(Number);
+    const [eh, em] = end.split(':').map(Number);
+    minutes = (eh * 60 + em) - (sh * 60 + sm);
+    if (minutes < 0) minutes += 24 * 60; // wrap past midnight
+  }
+
+  if (!minutes || minutes < 1) { toast('Need a duration or start+end time'); return; }
+
+  const entry = {
+    id: id(),
+    date: document.getElementById('entry-date').value || new Date().toISOString().slice(0, 10),
+    clientId,
+    activity: document.getElementById('entry-activity').value,
+    caseId: document.getElementById('entry-case').value,
+    notes: document.getElementById('entry-notes').value,
+    minutes,
+    createdAt: Date.now()
+  };
+
+  state.entries.push(entry);
+  await saveEntries();
+  clearForm();
+  renderAll();
+  toast(`Saved ${fmtDuration(minutes)}`);
+};
+
+document.getElementById('entry-clear').onclick = clearForm;
+
+// auto-calc duration when start/end change
+function autoCalc() {
+  const start = document.getElementById('entry-start').value;
+  const end = document.getElementById('entry-end').value;
+  if (start && end) {
+    const [sh, sm] = start.split(':').map(Number);
+    const [eh, em] = end.split(':').map(Number);
+    let mins = (eh * 60 + em) - (sh * 60 + sm);
+    if (mins < 0) mins += 24 * 60;
+    if (mins > 0) document.getElementById('entry-duration').value = mins;
+  }
+}
+document.getElementById('entry-start').onchange = autoCalc;
+document.getElementById('entry-end').onchange = autoCalc;
+
+// ============================
+// CASE AUTOCOMPLETE
+// ============================
+function getCaseHistory() {
+  // group entries by caseId, keep most-recent client + activity per case
+  const cases = {};
+  state.entries
+    .filter(e => e.caseId && e.caseId.trim())
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .forEach(e => {
+      const key = e.caseId.trim();
+      if (!cases[key]) {
+        cases[key] = {
+          caseId: key,
+          clientId: e.clientId,
+          activity: e.activity,
+          count: 0,
+          lastDate: e.date,
+          totalMins: 0
+        };
+      }
+      cases[key].count++;
+      cases[key].totalMins += e.minutes;
+    });
+  return Object.values(cases);
+}
+
+let activeSuggestionIdx = -1;
+let currentSuggestions = [];
+
+function renderCaseSuggestions(query) {
+  const list = document.getElementById('entry-case-suggestions');
+  const cases = getCaseHistory();
+  const q = (query || '').toLowerCase().trim();
+
+  // filter by query if there is one, otherwise show most recent 8
+  let matches = q
+    ? cases.filter(c => c.caseId.toLowerCase().includes(q))
+    : cases.slice(0, 8);
+
+  currentSuggestions = matches.slice(0, 8);
+  activeSuggestionIdx = -1;
+
+  if (currentSuggestions.length === 0) {
+    list.classList.remove('show');
+    return;
+  }
+
+  list.innerHTML = currentSuggestions.map((c, i) => {
+    const client = state.clients.find(cl => cl.id === c.clientId);
+    return `<div class="autocomplete-item" data-idx="${i}">
+      <div class="autocomplete-case">${escape(c.caseId)}</div>
+      <div class="autocomplete-meta">
+        <span>${client ? escape(client.name) : 'no client'}</span>
+        ${c.activity ? `<span class="dot"></span><span>${escape(c.activity)}</span>` : ''}
+        <span class="dot"></span><span>${c.count}× · ${fmtHours(c.totalMins)}h logged</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  list.classList.add('show');
+
+  list.querySelectorAll('.autocomplete-item').forEach(el => {
+    el.onmousedown = (ev) => {
+      ev.preventDefault(); // prevent blur before click registers
+      pickSuggestion(parseInt(el.dataset.idx));
+    };
+  });
+}
+
+function pickSuggestion(idx) {
+  const c = currentSuggestions[idx];
+  if (!c) return;
+  document.getElementById('entry-case').value = c.caseId;
+  if (c.clientId) document.getElementById('entry-client').value = c.clientId;
+  if (c.activity) document.getElementById('entry-activity').value = c.activity;
+  document.getElementById('entry-case-suggestions').classList.remove('show');
+  document.getElementById('entry-notes').focus();
+}
+
+const caseInput = document.getElementById('entry-case');
+const suggestList = document.getElementById('entry-case-suggestions');
+
+caseInput.addEventListener('focus', () => {
+  renderCaseSuggestions(caseInput.value);
+});
+
+caseInput.addEventListener('input', () => {
+  renderCaseSuggestions(caseInput.value);
+});
+
+caseInput.addEventListener('blur', () => {
+  // small delay so click on suggestion registers
+  setTimeout(() => suggestList.classList.remove('show'), 150);
+});
+
+caseInput.addEventListener('keydown', (e) => {
+  if (!suggestList.classList.contains('show')) return;
+  const items = suggestList.querySelectorAll('.autocomplete-item');
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    activeSuggestionIdx = Math.min(activeSuggestionIdx + 1, currentSuggestions.length - 1);
+    items.forEach((el, i) => el.classList.toggle('active', i === activeSuggestionIdx));
+    if (items[activeSuggestionIdx]) items[activeSuggestionIdx].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    activeSuggestionIdx = Math.max(activeSuggestionIdx - 1, 0);
+    items.forEach((el, i) => el.classList.toggle('active', i === activeSuggestionIdx));
+    if (items[activeSuggestionIdx]) items[activeSuggestionIdx].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter' && activeSuggestionIdx >= 0) {
+    e.preventDefault();
+    pickSuggestion(activeSuggestionIdx);
+  } else if (e.key === 'Escape') {
+    suggestList.classList.remove('show');
+  }
+});
+
+// filters
+document.getElementById('filter-client').onchange = renderEntries;
+document.getElementById('filter-period').onchange = () => { renderEntries(); };
+document.getElementById('report-period').onchange = renderReports;
+
+// nav
+document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+  item.onclick = () => {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + item.dataset.page).classList.add('active');
+  };
+});
+
+// add client
+document.getElementById('add-client-btn').onclick = async () => {
+  const name = document.getElementById('new-client-name').value.trim();
+  if (!name) { toast('Name required'); return; }
+  const newClient = {
+    id: id(),
+    name,
+    type: document.getElementById('new-client-type').value,
+    rate: parseFloat(document.getElementById('new-client-rate').value) || 0
+  };
+  state.clients.push(newClient);
+  await saveClients();
+  document.getElementById('new-client-name').value = '';
+  document.getElementById('new-client-rate').value = '';
+  renderAll();
+  toast('Client added');
+};
+
+// ============================
+// EXPORTS
+// ============================
+function downloadCSV(rows, filename) {
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function periodLabel(period) {
+  const now = new Date();
+  if (period === 'today') return now.toISOString().slice(0,10);
+  if (period === 'week') return 'week-of-' + now.toISOString().slice(0,10);
+  if (period === 'month') return now.toISOString().slice(0,7);
+  if (period === 'lastmonth') {
+    const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return d.toISOString().slice(0,7);
+  }
+  if (period === 'quarter') return now.getFullYear() + '-Q' + (Math.floor(now.getMonth()/3) + 1);
+  if (period === 'year') return String(now.getFullYear());
+  return 'all-time';
+}
+
+// Full ledger export (sidebar)
+document.getElementById('export-btn').onclick = () => {
+  if (state.entries.length === 0) { toast('Nothing to export'); return; }
+  const rows = [['Date', 'Client', 'Type', 'Activity', 'Case ID', 'Notes', 'Minutes', 'Hours', 'Rate', 'Billable']];
+  state.entries.slice().sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(e => {
+    const c = state.clients.find(cl => cl.id === e.clientId);
+    rows.push([
+      e.date, c?.name || '', c?.type || '', e.activity || '', e.caseId || '',
+      e.notes || '', e.minutes, (e.minutes / 60).toFixed(2),
+      c?.rate || 0, ((c?.rate || 0) * e.minutes / 60).toFixed(2)
+    ]);
+  });
+  downloadCSV(rows, `casework-ledger-full-${new Date().toISOString().slice(0,10)}.csv`);
+  toast('Full ledger exported');
+};
+
+// Per-client invoice export (line items)
+document.getElementById('invoice-export-btn').onclick = () => {
+  const clientId = document.getElementById('invoice-client').value;
+  if (!clientId) { toast('Pick a client first'); return; }
+  const period = document.getElementById('invoice-period').value;
+  const client = state.clients.find(c => c.id === clientId);
+  const rate = client?.rate || 0;
+
+  const entries = filterEntriesByPeriod(
+    state.entries.filter(e => e.clientId === clientId),
+    period
+  ).sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  if (entries.length === 0) { toast('No entries for that client/period'); return; }
+
+  const rows = [['Date', 'Activity', 'Case ID', 'Notes', 'Hours', 'Rate', 'Billable']];
+  let totalMins = 0;
+  let totalBill = 0;
+  entries.forEach(e => {
+    const hrs = e.minutes / 60;
+    const bill = rate * hrs;
+    totalMins += e.minutes;
+    totalBill += bill;
+    rows.push([
+      e.date, e.activity || '', e.caseId || '', e.notes || '',
+      hrs.toFixed(2), rate ? '$' + rate : '', rate ? bill.toFixed(2) : ''
+    ]);
+  });
+  rows.push([]);
+  rows.push(['', '', '', 'TOTAL', (totalMins / 60).toFixed(2), '', rate ? totalBill.toFixed(2) : '']);
+
+  const safeName = (client?.name || 'client').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+  downloadCSV(rows, `invoice-${safeName}-${periodLabel(period)}.csv`);
+  toast('Invoice CSV exported');
+};
+
+// By-client summary export
+document.getElementById('export-clients-btn').onclick = () => {
+  const period = document.getElementById('report-period').value;
+  const entries = filterEntriesByPeriod(state.entries, period);
+  if (entries.length === 0) { toast('No entries in this period'); return; }
+
+  const byClient = {};
+  entries.forEach(e => {
+    if (!byClient[e.clientId]) byClient[e.clientId] = 0;
+    byClient[e.clientId] += e.minutes;
+  });
+
+  const rows = [['Client', 'Type', 'Hours', 'Rate', 'Billable']];
+  let totalMins = 0, totalBill = 0;
+  Object.entries(byClient).sort(([,a],[,b]) => b - a).forEach(([cid, mins]) => {
+    const c = state.clients.find(cl => cl.id === cid);
+    const rate = c?.rate || 0;
+    const bill = rate * (mins / 60);
+    totalMins += mins;
+    totalBill += bill;
+    rows.push([
+      c?.name || 'unassigned', c?.type || '',
+      (mins / 60).toFixed(2), rate ? '$' + rate : '',
+      rate ? bill.toFixed(2) : ''
+    ]);
+  });
+  rows.push([]);
+  rows.push(['TOTAL', '', (totalMins / 60).toFixed(2), '', totalBill.toFixed(2)]);
+
+  downloadCSV(rows, `report-by-client-${periodLabel(period)}.csv`);
+  toast('By-client report exported');
+};
+
+// By-activity summary export
+document.getElementById('export-activities-btn').onclick = () => {
+  const period = document.getElementById('report-period').value;
+  const entries = filterEntriesByPeriod(state.entries, period);
+  if (entries.length === 0) { toast('No entries in this period'); return; }
+
+  const byAct = {};
+  entries.forEach(e => {
+    const k = e.activity || '(unspecified)';
+    if (!byAct[k]) byAct[k] = 0;
+    byAct[k] += e.minutes;
+  });
+  const total = Object.values(byAct).reduce((s,m) => s+m, 0);
+
+  const rows = [['Activity', 'Hours', '% of total']];
+  Object.entries(byAct).sort(([,a],[,b]) => b - a).forEach(([act, mins]) => {
+    rows.push([act, (mins / 60).toFixed(2), ((mins/total)*100).toFixed(1) + '%']);
+  });
+  rows.push([]);
+  rows.push(['TOTAL', (total / 60).toFixed(2), '100%']);
+
+  downloadCSV(rows, `report-by-activity-${periodLabel(period)}.csv`);
+  toast('By-activity report exported');
+};
+
+// By-case summary export
+document.getElementById('export-cases-btn').onclick = () => {
+  const period = document.getElementById('report-period').value;
+  const entries = filterEntriesByPeriod(state.entries, period);
+  if (entries.length === 0) { toast('No entries in this period'); return; }
+
+  const byCase = {};
+  entries.forEach(e => {
+    if (!e.caseId) return;
+    const k = e.caseId + '|' + e.clientId;
+    if (!byCase[k]) byCase[k] = { caseId: e.caseId, clientId: e.clientId, mins: 0 };
+    byCase[k].mins += e.minutes;
+  });
+
+  if (Object.keys(byCase).length === 0) { toast('No cases tagged in this period'); return; }
+
+  const rows = [['Case ID', 'Client', 'Hours', 'Billable']];
+  let totalMins = 0, totalBill = 0;
+  Object.values(byCase).sort((a,b) => b.mins - a.mins).forEach(c => {
+    const client = state.clients.find(cl => cl.id === c.clientId);
+    const rate = client?.rate || 0;
+    const bill = rate * (c.mins / 60);
+    totalMins += c.mins;
+    totalBill += bill;
+    rows.push([
+      c.caseId, client?.name || '',
+      (c.mins / 60).toFixed(2),
+      rate ? bill.toFixed(2) : ''
+    ]);
+  });
+  rows.push([]);
+  rows.push(['TOTAL', '', (totalMins / 60).toFixed(2), totalBill.toFixed(2)]);
+
+  downloadCSV(rows, `report-by-case-${periodLabel(period)}.csv`);
+  toast('By-case report exported');
+};
+
+// ============================
+// IMPORT
+// ============================
+let pendingImport = null;
+
+// CSV parser that handles quoted fields with commas and escaped quotes
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i+1] === '"') { cell += '"'; i += 2; continue; }
+        inQuotes = false; i++; continue;
+      }
+      cell += ch; i++; continue;
+    }
+    if (ch === '"') { inQuotes = true; i++; continue; }
+    if (ch === ',') { row.push(cell); cell = ''; i++; continue; }
+    if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i+1] === '\n') i++;
+      row.push(cell);
+      if (row.length > 1 || (row.length === 1 && row[0] !== '')) rows.push(row);
+      row = []; cell = ''; i++; continue;
+    }
+    cell += ch; i++;
+  }
+  if (cell !== '' || row.length > 0) {
+    row.push(cell);
+    if (row.length > 1 || row[0] !== '') rows.push(row);
+  }
+  return rows;
+}
+
+function makeEntryKey(e) {
+  return [
+    e.date,
+    (e.clientName || '').toLowerCase().trim(),
+    (e.activity || '').toLowerCase().trim(),
+    (e.caseId || '').toLowerCase().trim(),
+    e.minutes
+  ].join('||');
+}
+
+document.getElementById('import-btn').onclick = () => {
+  document.getElementById('import-file').click();
+};
+
+document.getElementById('import-file').onchange = (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      processImport(e.target.result, file.name);
+    } catch (err) {
+      console.error(err);
+      toast('Could not read that file');
+    }
+    // reset so same file can be picked again later
+    document.getElementById('import-file').value = '';
+  };
+  reader.readAsText(file);
+};
+
+function processImport(text, filename) {
+  const rows = parseCSV(text);
+  if (rows.length < 2) {
+    toast('CSV is empty or unreadable');
+    return;
+  }
+
+  // expect header: Date, Client, Type, Activity, Case ID, Notes, Minutes, Hours, Rate, Billable
+  const header = rows[0].map(h => h.toLowerCase().trim());
+  const idx = {
+    date: header.indexOf('date'),
+    client: header.indexOf('client'),
+    type: header.indexOf('type'),
+    activity: header.indexOf('activity'),
+    caseId: header.findIndex(h => h === 'case id' || h === 'caseid' || h === 'case'),
+    notes: header.indexOf('notes'),
+    minutes: header.indexOf('minutes'),
+    hours: header.indexOf('hours'),
+    rate: header.indexOf('rate')
+  };
+
+  if (idx.date === -1 || idx.client === -1 || (idx.minutes === -1 && idx.hours === -1)) {
+    toast('CSV missing required columns: Date, Client, Minutes (or Hours)');
+    return;
+  }
+
+  const parsed = [];
+  const errors = [];
+
+  for (let r = 1; r < rows.length; r++) {
+    const row = rows[r];
+    // skip empty rows and total rows
+    if (row.every(c => !c || c.trim() === '')) continue;
+    const firstCell = (row[0] || '').toLowerCase().trim();
+    if (firstCell === 'total' || firstCell.startsWith('total')) continue;
+
+    const dateRaw = (row[idx.date] || '').trim();
+    if (!dateRaw) { errors.push(`Row ${r+1}: missing date`); continue; }
+
+    // normalize date to YYYY-MM-DD
+    let date = dateRaw;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const d = new Date(dateRaw);
+      if (isNaN(d.getTime())) { errors.push(`Row ${r+1}: bad date "${dateRaw}"`); continue; }
+      date = d.toISOString().slice(0, 10);
+    }
+
+    const clientName = (row[idx.client] || '').trim();
+    if (!clientName) { errors.push(`Row ${r+1}: missing client`); continue; }
+
+    let minutes = 0;
+    if (idx.minutes !== -1 && row[idx.minutes]) {
+      minutes = parseInt(row[idx.minutes]);
+    } else if (idx.hours !== -1 && row[idx.hours]) {
+      minutes = Math.round(parseFloat(row[idx.hours]) * 60);
+    }
+    if (!minutes || minutes < 1) { errors.push(`Row ${r+1}: invalid duration`); continue; }
+
+    parsed.push({
+      date,
+      clientName,
+      clientType: idx.type !== -1 ? (row[idx.type] || '').trim() : '',
+      activity: idx.activity !== -1 ? (row[idx.activity] || '').trim() : '',
+      caseId: idx.caseId !== -1 ? (row[idx.caseId] || '').trim() : '',
+      notes: idx.notes !== -1 ? (row[idx.notes] || '').trim() : '',
+      minutes,
+      rate: idx.rate !== -1 ? parseFloat(String(row[idx.rate] || '0').replace(/[$,]/g, '')) || 0 : 0
+    });
+  }
+
+  if (parsed.length === 0) {
+    toast('No valid rows found in CSV');
+    return;
+  }
+
+  // build dedupe set from existing entries
+  const existingKeys = new Set(state.entries.map(e => {
+    const c = state.clients.find(cl => cl.id === e.clientId);
+    return makeEntryKey({ ...e, clientName: c?.name || '' });
+  }));
+
+  // identify new clients
+  const existingClientNames = new Set(state.clients.map(c => c.name.toLowerCase().trim()));
+  const newClientNames = new Set();
+  parsed.forEach(p => {
+    if (!existingClientNames.has(p.clientName.toLowerCase().trim())) {
+      newClientNames.add(p.clientName);
+    }
+  });
+
+  // identify dupes
+  let dupes = 0;
+  const toImport = [];
+  parsed.forEach(p => {
+    const key = makeEntryKey(p);
+    if (existingKeys.has(key)) {
+      dupes++;
+    } else {
+      toImport.push(p);
+      existingKeys.add(key); // catch dupes within the import file itself
+    }
+  });
+
+  pendingImport = { toImport, newClientNames: Array.from(newClientNames), filename };
+
+  // render preview
+  document.getElementById('import-stats').innerHTML = `
+    <div>File: <span style="color: var(--muted);">${escape(filename)}</span></div>
+    <div>Total rows parsed: <strong>${parsed.length}</strong></div>
+    <div>New entries to import: <strong style="color: var(--green);">${toImport.length}</strong></div>
+    <div>Duplicates skipped: <strong style="color: var(--muted);">${dupes}</strong></div>
+    <div>New clients to create: <strong style="color: var(--accent);">${newClientNames.size}</strong></div>
+  `;
+
+  const errBox = document.getElementById('import-errors');
+  if (errors.length > 0) {
+    errBox.innerHTML = '<strong>Skipped rows:</strong><br/>' + errors.slice(0, 15).map(e => escape(e)).join('<br/>') + (errors.length > 15 ? `<br/>…and ${errors.length - 15} more` : '');
+    errBox.style.display = 'block';
+  } else {
+    errBox.style.display = 'none';
+  }
+
+  const newClientsBox = document.getElementById('import-new-clients');
+  if (newClientNames.size > 0) {
+    document.getElementById('import-new-clients-list').innerHTML = Array.from(newClientNames).map(n => `• ${escape(n)}`).join('<br/>');
+    newClientsBox.style.display = 'block';
+  } else {
+    newClientsBox.style.display = 'none';
+  }
+
+  // disable Import button if nothing to import
+  const confirmBtn = document.getElementById('import-confirm');
+  confirmBtn.disabled = toImport.length === 0;
+  confirmBtn.style.opacity = toImport.length === 0 ? '0.4' : '1';
+  confirmBtn.style.cursor = toImport.length === 0 ? 'not-allowed' : 'pointer';
+
+  document.getElementById('import-modal').classList.add('show');
+}
+
+document.getElementById('import-cancel').onclick = () => {
+  document.getElementById('import-modal').classList.remove('show');
+  pendingImport = null;
+};
+
+document.getElementById('import-confirm').onclick = async () => {
+  if (!pendingImport || pendingImport.toImport.length === 0) return;
+  const { toImport, newClientNames } = pendingImport;
+
+  // create new clients first, with their type/rate inferred from import data if possible
+  const clientLookup = {};
+  state.clients.forEach(c => { clientLookup[c.name.toLowerCase().trim()] = c.id; });
+
+  for (const name of newClientNames) {
+    // try to find a row that gives us type/rate info
+    const sample = toImport.find(p => p.clientName === name);
+    const newClient = {
+      id: id(),
+      name,
+      type: sample?.clientType && ['contract','court','private','other'].includes(sample.clientType) ? sample.clientType : 'other',
+      rate: sample?.rate || 0
+    };
+    state.clients.push(newClient);
+    clientLookup[name.toLowerCase().trim()] = newClient.id;
+  }
+  await saveClients();
+
+  // import entries
+  toImport.forEach(p => {
+    state.entries.push({
+      id: id(),
+      date: p.date,
+      clientId: clientLookup[p.clientName.toLowerCase().trim()] || '',
+      activity: p.activity,
+      caseId: p.caseId,
+      notes: p.notes,
+      minutes: p.minutes,
+      createdAt: Date.now(),
+      imported: true
+    });
+  });
+  await saveEntries();
+
+  document.getElementById('import-modal').classList.remove('show');
+  const count = toImport.length;
+  const clientCount = newClientNames.length;
+  pendingImport = null;
+  renderAll();
+  toast(`Imported ${count} ${count === 1 ? 'entry' : 'entries'}${clientCount ? ` + ${clientCount} new clients` : ''}`);
+};
+
+// ============================
+// INIT
+// ============================
+(async function init() {
+  await loadClients();
+  await loadEntries();
+  await loadTimer();
+
+  document.getElementById('entry-date').value = new Date().toISOString().slice(0, 10);
+
+  renderAll();
+
+  // resume timer UI if there's an active timer
+  if (state.timer.running || state.timer.elapsed > 0) {
+    if (state.timer.running) {
+      document.getElementById('timer-toggle').textContent = 'Pause';
+      document.getElementById('timer-display').classList.add('running');
+      document.getElementById('timer-meta').textContent = 'Timer running (restored)';
+      timerInterval = setInterval(updateTimerDisplay, 1000);
+    } else {
+      document.getElementById('timer-toggle').textContent = 'Resume';
+      document.getElementById('timer-meta').textContent = 'Paused — Save or Discard';
+    }
+    document.getElementById('timer-save').style.display = 'inline-block';
+    document.getElementById('timer-discard').style.display = 'inline-block';
+    updateTimerDisplay();
+
+    // restore form from pending session
+    if (pendingTimerSession) {
+      if (pendingTimerSession.clientId) document.getElementById('entry-client').value = pendingTimerSession.clientId;
+      if (pendingTimerSession.activity) document.getElementById('entry-activity').value = pendingTimerSession.activity;
+      if (pendingTimerSession.caseId) document.getElementById('entry-case').value = pendingTimerSession.caseId;
+      if (pendingTimerSession.notes) document.getElementById('entry-notes').value = pendingTimerSession.notes;
+      if (pendingTimerSession.date) document.getElementById('entry-date').value = pendingTimerSession.date;
+    }
+  }
+})();
+</script>
+</body>
+</html>
