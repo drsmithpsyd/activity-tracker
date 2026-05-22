@@ -1006,9 +1006,53 @@ let modalCallback = null;
 // ============================
 // STORAGE
 // ============================
+// Storage shim: uses real browser localStorage, wraps it in the same async
+// API the rest of the app uses. Survives refreshes anywhere a browser runs
+// (GitHub Pages, local file in Chrome/Firefox, etc.). Safari local-file
+// storage is still unreliable; use a hosted URL or a non-Safari browser.
+
+const STORAGE_PREFIX = 'casework_ledger_';
+
+const storage = {
+  get(key) {
+    try {
+      const v = localStorage.getItem(STORAGE_PREFIX + key);
+      return v === null ? null : { key, value: v };
+    } catch { return null; }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(STORAGE_PREFIX + key, value);
+      return { key, value };
+    } catch (e) { console.error('storage.set failed:', e); return null; }
+  },
+  delete(key) {
+    try {
+      localStorage.removeItem(STORAGE_PREFIX + key);
+      return { key, deleted: true };
+    } catch { return null; }
+  }
+};
+
+// Storage health check at startup. If we can't write+read a value, the
+// whole app is unusable, so warn the user loudly instead of pretending
+// to work.
+function checkStorageHealth() {
+  try {
+    const testKey = STORAGE_PREFIX + '__healthcheck__';
+    const testVal = String(Date.now());
+    localStorage.setItem(testKey, testVal);
+    const got = localStorage.getItem(testKey);
+    localStorage.removeItem(testKey);
+    return got === testVal;
+  } catch {
+    return false;
+  }
+}
+
 async function loadClients() {
   try {
-    const r = await window.storage.get('clients');
+    const r = storage.get('clients');
     state.clients = r ? JSON.parse(r.value) : [];
   } catch {
     state.clients = [];
@@ -1026,12 +1070,12 @@ async function loadClients() {
 }
 
 async function saveClients() {
-  try { await window.storage.set('clients', JSON.stringify(state.clients)); } catch(e) { console.error(e); }
+  storage.set('clients', JSON.stringify(state.clients));
 }
 
 async function loadEntries() {
   try {
-    const r = await window.storage.get('entries');
+    const r = storage.get('entries');
     state.entries = r ? JSON.parse(r.value) : [];
   } catch {
     state.entries = [];
@@ -1039,12 +1083,12 @@ async function loadEntries() {
 }
 
 async function saveEntries() {
-  try { await window.storage.set('entries', JSON.stringify(state.entries)); } catch(e) { console.error(e); }
+  storage.set('entries', JSON.stringify(state.entries));
 }
 
 async function loadTimer() {
   try {
-    const r = await window.storage.get('active_timer');
+    const r = storage.get('active_timer');
     if (r) {
       const t = JSON.parse(r.value);
       if (t.running && t.startedAt) {
@@ -1056,16 +1100,14 @@ async function loadTimer() {
 }
 
 async function saveTimer() {
-  try {
-    await window.storage.set('active_timer', JSON.stringify({
-      ...state.timer,
-      session: pendingTimerSession
-    }));
-  } catch(e) { console.error(e); }
+  storage.set('active_timer', JSON.stringify({
+    ...state.timer,
+    session: pendingTimerSession
+  }));
 }
 
 async function clearTimer() {
-  try { await window.storage.delete('active_timer'); } catch {}
+  storage.delete('active_timer');
 }
 
 // ============================
@@ -2259,6 +2301,17 @@ document.getElementById('import-confirm').onclick = async () => {
 // INIT
 // ============================
 (async function init() {
+  // Storage health check FIRST. If we can't persist data, the entire
+  // app is misleading. Warn loudly instead of pretending to work.
+  if (!checkStorageHealth()) {
+    document.body.insertAdjacentHTML('afterbegin', `
+      <div style="background: #8b2616; color: #f7f3ec; padding: 14px 22px; font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.5; border-bottom: 3px solid #b8862f;">
+        <strong style="font-family: 'Fraunces', serif; font-size: 16px;">⚠ Storage is not working in this browser.</strong><br/>
+        Your entries will NOT be saved across refreshes. This usually means: Safari opening a local file, private/incognito mode, or browser settings blocking storage. Try Chrome or Firefox, or open this from a hosted URL (GitHub Pages, Netlify) instead of a downloaded file. Do not log real billable time until this is resolved.
+      </div>
+    `);
+  }
+
   await loadClients();
   await loadEntries();
   await loadTimer();
